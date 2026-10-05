@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>OpsPilot</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f6f7f9;--pn:#fff;--bd:#e5e7eb;--tx:#1d2329;--mu:#69727d;--ac:#1d2329;--ai:#f4f0ff;--g:#e9f7ef;--y:#fff5d9;--r:#fdecec;--b:#eef2ff}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#14171a;--pn:#1d2227;--bd:#2c333a;--tx:#e8ecef;--mu:#98a2ad;--ac:#e8ecef;--ai:#2a2440;--g:#183524;--y:#3d3314;--r:#431d1d;--b:#232a45}}
+:root[data-theme=dark]{--bg:#14171a;--pn:#1d2227;--bd:#2c333a;--tx:#e8ecef;--mu:#98a2ad;--ac:#e8ecef;--ai:#2a2440;--g:#183524;--y:#3d3314;--r:#431d1d;--b:#232a45}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}*{box-sizing:border-box}
+body{margin:0;font-family:Inter,Arial,sans-serif;background:var(--bg);color:var(--tx);font-size:14px}
+header{background:var(--pn);border-bottom:1px solid var(--bd);padding:12px 20px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:env(safe-area-inset-top,0px);z-index:5}
+.brand{font-weight:800;font-size:19px}.sub{font-size:12px;color:var(--mu)}
+nav{display:flex;gap:4px;overflow-x:auto;padding:10px 20px;max-width:1120px;margin:0 auto}
+nav button{border:0;background:none;color:var(--mu);padding:8px 13px;border-radius:9px;font:inherit;font-weight:600;white-space:nowrap;cursor:pointer}
+nav button.on{background:var(--ac);color:var(--bg)}
+main{max-width:1120px;margin:0 auto;padding:6px 20px 60px}
+h1{font-size:24px;margin:8px 0 4px}h2{font-size:15px;margin:0 0 12px}
+.mu{color:var(--mu)}.cards{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:16px 0}
+.card,.panel{background:var(--pn);border:1px solid var(--bd);border-radius:12px;padding:16px}
+.card{cursor:pointer}.card .l{font-size:12px;color:var(--mu)}.card .v{font-size:23px;font-weight:800;margin-top:6px}
+.grid{display:grid;grid-template-columns:1.3fr 1fr;gap:14px}.grid>div{display:flex;flex-direction:column;gap:14px;min-width:0}
+.item{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid var(--bd)}
+.item:last-child{border:0}.item .m{min-width:0}.item b{display:block}.item small{color:var(--mu)}
+.tag{display:inline-block;padding:3px 8px;border-radius:7px;font-size:11px;background:var(--b);margin:2px 4px 0 0}
+.tag.r{background:var(--r)}.tag.y{background:var(--y)}.tag.g{background:var(--g)}
+.btn{border:1px solid var(--bd);background:var(--pn);color:var(--tx);padding:8px 12px;border-radius:9px;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+.btn.p{background:var(--ac);color:var(--bg);border-color:var(--ac)}.btn.s{padding:5px 9px;font-size:12px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+input,select,textarea{font:inherit;padding:9px 10px;border:1px solid var(--bd);border-radius:9px;background:var(--pn);color:var(--tx);width:100%}
+.bar input{flex:1;min-width:160px;width:auto}.bar select{width:auto}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chip{padding:6px 11px;border-radius:99px;border:1px solid var(--bd);background:var(--pn);color:var(--tx);font:inherit;font-size:12px;cursor:pointer}.chip.on{background:var(--ac);color:var(--bg)}
+.ai{background:var(--ai);border-radius:12px;padding:16px;line-height:1.55}
+dialog{border:1px solid var(--bd);border-radius:14px;background:var(--pn);color:var(--tx);width:min(620px,94vw);max-height:90vh;padding:20px}
+dialog::backdrop{background:#0008}label{display:block;font-size:12px;color:var(--mu);margin:10px 0 4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tl div{padding:6px 0 6px 12px;border-left:2px solid var(--bd);font-size:13px}.tl small{color:var(--mu)}
+.empty{padding:22px;text-align:center;color:var(--mu)}
+@media(max-width:800px){.cards{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}}
+@media(max-width:420px){main,nav{padding-left:12px;padding-right:12px}.two{grid-template-columns:1fr}}
+header{flex-wrap:wrap;gap:8px}header>div{display:flex;gap:6px;align-items:center;flex-wrap:wrap}</style></head><body>
+<header><div><div class="brand">OpsPilot</div></div><div style="display:flex;gap:8px;align-items:center"><select id="biz" onchange="setBiz(this.value)" style="width:auto;padding:6px 8px"><option value="demo">Sample data</option><option value="own">My own data</option></select><button class="btn s" onclick="feedback()">Feedback</button><button class="btn s" onclick="resetData()">Reset</button></div></header>
+<nav id="nav"></nav><main id="main"></main><dialog id="dlg"></dialog>
+<script>
+const mkSt=()=>[['New'],['Quoted','w'],['Awaiting payment','w'],['In progress'],['Ready','r'],['Completed']].map(x=>({n:x[0],w:x[1]=='w'?1:0,r:x[1]=='r'?1:0}));
+const STG=()=>S.stages.map(s=>s.n),stg=j=>S.stages.find(s=>s.n==j.stage)||{},isW=j=>!!stg(j).w,isR=j=>!!stg(j).r;
+const NM={Orders:['order','orders'],Jobs:['job','jobs'],Repairs:['repair','repairs'],Bookings:['booking','bookings'],Requests:['request','requests']};
+const LB=()=>S.label||'Orders',l1=()=>NM[LB()][0],lb=()=>NM[LB()][1];
+const FB_NUMBER='2349037370539';
+
+const KEY='opspilot_v1',T0=new Date();T0.setHours(0,0,0,0);
+const ymd=d=>{const z=new Date(d.getTime()-d.getTimezoneOffset()*6e4);return z.toISOString().slice(0,10)};
+const off=n=>{const d=new Date(T0);d.setDate(d.getDate()+n);return ymd(d)};
+const diff=s=>!s?1e6:Math.round((new Date(s+'T00:00:00')-T0)/864e5);
+const N=n=>'₦'+Math.round(n).toLocaleString('en-NG');
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let S,view='dash',F={q:'',stage:'',chip:'all'};
+const C=(id,name,phone,note='')=>({id,name,phone,note});
+const BIZS={
+demo:()=>({nid:100,stages:mkSt(),label:'Orders',name:'Sample business',owner:'Ada',
+cust:[C(1,'Chinwe Okafor','2348030000001','Corporate gifts'),C(2,'Tola Adeyemi','2348030000002','Instagram buyer'),C(3,'Mrs Adaeze Nwosu','2348030000003',''),C(4,'Mr Yusuf','2348030000004','Generator customer'),C(5,'Amaka Bello','2348030000005','Prefers WhatsApp')],
+jobs:[
+J(1,1,'200 branded notebooks','A5, foil logo','In progress',-8,3,'Tunde',250000,[[-8,100000,'Transfer'],[-7,50000,'Transfer']],[[-10,'Created'],[-8,'Deposit received'],[-8,'Moved to In progress']]),
+J(2,2,'Sneakers, size 42','White. Deliver to Lekki','Awaiting payment',-3,1,'Kemi',65000,[],[[-3,'Created'],[-3,'Moved to Awaiting payment']]),
+J(3,3,'Wardrobe and dressing table','Mahogany finish, mirror','Quoted',-6,21,'Ife',320000,[],[[-7,'Created'],[-6,'Moved to Quoted']]),
+J(4,4,'Generator repair','5kVA, will not start','In progress',-9,-4,'Segun',45000,[[-8,20000,'Cash']],[[-9,'Created'],[-8,'Part-payment ₦20,000 received'],[-8,'Moved to In progress']],'Waiting for carburettor part'),
+J(5,5,'3 banners for market launch','3m x 1m, full colour','Quoted',-5,2,'Bisi',54500,[[-4,25000,'Cash']],[[-6,'Created'],[-5,'Moved to Quoted'],[-4,'Part-payment ₦25,000 recorded']]),
+J(6,3,'Fridge repair','Gas refill and thermostat','Ready',-2,-1,'Segun',30000,[[-6,10000,'Cash']],[[-7,'Created'],[-2,'Moved to Ready']]),
+J(7,1,'Wedding decoration','Venue: Wuse, 150 guests','New',-1,14,'Seyi',150000,[],[[-1,'Created']]),
+J(8,2,'Leather handbag','Black','Completed',-9,-8,'Kemi',52000,[[-9,52000,'Transfer']],[[-10,'Created'],[-8,'Delivered']])],
+tasks:[T(1,6,'Call Mrs Cole: fridge ready, ₦20,000 balance',0),T(2,4,'Tell Mr Yusuf about the part delay',-1),T(3,2,'Chase Tola for payment of ₦65,000',0),T(4,5,'Chase Amaka for banner approval',0)]}),
+own:()=>({nid:100,name:'My business',owner:'',stages:mkSt(),label:'Orders',cust:[],jobs:[],tasks:[]})
+};
+function T(id,jid,text,d){return{id,jid,text,due:off(d),done:0}}
+function J(id,cid,title,specs,stage,c,dl,owner,total,pays,log,blocker=''){return{id,cid,title,desc:'',specs,stage,since:off(c),deadline:dl===null?'':off(dl),owner,total,pays:pays.map(p=>({d:off(p[0]),amt:p[1],m:p[2]})),notes:'',blocker,log:log.map(l=>({d:off(l[0]),t:l[1]}))}}
+let BIZ='demo';try{BIZ=localStorage.getItem('opspilot_biz')||'demo'}catch(e){}if(!BIZS[BIZ])BIZ='demo';
+const seed=()=>BIZS[BIZ]();
+function load(){try{S=JSON.parse(localStorage.getItem('opspilot_v3_'+BIZ))}catch(e){}if(!S)S=seed()}
+function save(){try{localStorage.setItem('opspilot_v3_'+BIZ,JSON.stringify(S))}catch(e){}}
+function setBiz(b){BIZ=b;try{localStorage.setItem('opspilot_biz',b)}catch(e){}load();F={q:'',stage:'',chip:'all'};cur=null;if(dlg.open)dlg.close();render();if(BIZ=='own'&&!S.setup)setup()}
+function resetData(){if(confirm('Reset this business to its original demo data? Your changes will be lost.')){S=seed();save();render();if(BIZ=='own')setup()}}
+const cust=id=>S.cust.find(c=>c.id==id)||{name:'Unknown',phone:''},job=id=>S.jobs.find(j=>j.id==id);
+const paid=j=>j.pays.reduce((a,p)=>a+p.amt,0),bal=j=>j.total-paid(j),done=j=>j.stage==S.stages[S.stages.length-1].n;
+const lastAct=j=>j.log.length?j.log[j.log.length-1].d:j.since;
+function flags(j){if(done(j))return[];const f=[],d=diff(j.deadline);if(j.blocker)f.push({s:3,c:'r',t:'Holding up: '+j.blocker});
+if(d<0)f.push({s:3,c:'r',t:`Overdue by ${-d} day${d<-1?'s':''}`});else if(d<=3)f.push({s:2,c:'y',t:d?`Due in ${d} day${d>1?'s':''}`:'Due today'});
+const w=-diff(j.since);if(isW(j)&&w>=3)f.push({s:2,c:'y',t:`Waiting on customer ${w} days (${j.stage})`});
+if(isR(j)&&bal(j)>0)f.push({s:2,c:'y',t:`${j.stage} but ${N(bal(j))} unpaid`});
+const q=-diff(lastAct(j));if(q>=5&&!isW(j))f.push({s:1,c:'y',t:`No update in ${q} days`});
+return f}
+const sev=j=>Math.max(0,...flags(j).map(f=>f.s));
+function log(j,t){j.log.push({d:off(0),t})}
+function draft(j){const c=cust(j.cid),w=c.name.split(' '),n=/^(mr|mrs|miss|ms|dr|chief|pastor|engr|prof)\.?$/i.test(w[0])&&w[1]?w[0]+' '+w[1]:w[0],t=j.title,b0=bal(j),st=j.stage.toLowerCase();let b;
+if(isR(j))b=`your ${t} is ready.${b0>0?` The outstanding balance is ${N(b0)}.`:''} When can you collect or receive it?`;
+else if(isW(j))b=`we're waiting to hear from you about ${t} (${st}).${paid(j)==0?` The total is ${N(j.total)}.`:''} Please let us know when you can confirm.`;
+else b=(j.deadline&&diff(j.deadline)<0)?`here's an update on ${t}: it's at "${st}". Sorry for the delay, we'll confirm the new date shortly.`:`quick update on ${t}: it's at "${st}".`;
+return `Hello ${n}, ${b}`}
+function wa(j){return `https://wa.me/${cust(j.cid).phone}?text=${encodeURIComponent(draft(j))}`}
+const tabs=[['dash','Dashboard'],['jobs','Jobs'],['cust','Customers'],['pay','Payments'],['task','Tasks']];
+function render(){nav.innerHTML=tabs.map(t=>`<button class="${view==t[0]?'on':''}" onclick="go('${t[0]}')">${t[0]=='jobs'?LB():t[1]}</button>`).join('');
+main.innerHTML={dash:vDash,jobs:vJobs,cust:vCust,pay:vPay,task:vTask}[view]()}
+function go(v,f){view=v;if(f)F={q:'',stage:'',chip:'all',...f};if(v=='jobs'&&!f)F={q:'',stage:'',chip:'all'};render();scrollTo(0,0)}
+const jrow=j=>`<div class="item" style="cursor:pointer" onclick="openJob(${j.id})"><div class="m"><b>${esc(j.title)}</b><small>${esc(cust(j.cid).name)} · ${j.stage}${j.deadline?' · due '+j.deadline:''}</small><div>${flags(j).map(f=>`<span class="tag ${f.c}">${f.t}</span>`).join('')}</div></div><div style="text-align:right"><b>${N(j.total)}</b>${bal(j)>0&&!done(j)?`<small>${N(bal(j))} owing</small>`:`<small>${bal(j)<=0?'Paid':''}</small>`}</div></div>`;
+function vDash(){const A=S.jobs.filter(j=>!done(j)),od=A.filter(j=>diff(j.deadline)<0),ds=A.filter(j=>{const d=diff(j.deadline);return d>=0&&d<=3}),wt=A.filter(j=>isW(j)),owe=S.jobs.reduce((a,j)=>a+Math.max(0,bal(j)),0);
+const att=A.filter(j=>flags(j).length).sort((a,b)=>sev(b)-sev(a));
+const tk=S.tasks.filter(t=>!t.done&&diff(t.due)<=0);
+const brief=`You have ${A.length} active ${lb()}. ${od.length} overdue, ${ds.length} due within 3 days, ${wt.length} waiting on customer action. ${N(owe)} is outstanding across all jobs. ${tk.length} task${tk.length==1?'':'s'} due today or overdue.`;
+const act=S.jobs.flatMap(j=>j.log.map(l=>({...l,j}))).sort((a,b)=>b.d.localeCompare(a.d)).slice(0,6);
+return `<h1>Good morning${S.owner?', '+esc(S.owner):''}</h1><div class="mu">${esc(S.name)} · ${new Date().toLocaleDateString('en-NG',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</div>
+${BIZ!='own'?'<div class="tag" style="margin:10px 0;padding:8px 10px;white-space:normal">Sample data. Switch to “My own data” at the top to try your real '+lb()+'.</div>':S.jobs.length?'':'<div class="panel" style="margin:12px 0">No '+lb()+' yet. <button class="btn p" onclick="newJob()">+ New '+l1()+'</button></div>'}<div class="cards"><div class="card" onclick="go('jobs',{chip:'active'})"><div class="l">Active ${lb()}</div><div class="v">${A.length}</div></div>
+<div class="card" onclick="go('jobs',{chip:'due'})"><div class="l">Due in 3 days</div><div class="v">${ds.length}</div></div>
+<div class="card" onclick="go('jobs',{chip:'overdue'})"><div class="l">Overdue</div><div class="v">${od.length}</div></div>
+<div class="card" onclick="go('jobs',{chip:'waiting'})"><div class="l">Waiting on customer</div><div class="v">${wt.length}</div></div>
+<div class="card" onclick="go('pay')"><div class="l">Outstanding</div><div class="v">${N(owe)}</div></div></div>
+<div class="grid"><div><div class="panel"><h2>Needs attention (${att.length})</h2>${att.length?att.map(j=>`<div class="item"><div class="m" style="cursor:pointer" onclick="openJob(${j.id})"><b>${esc(j.title)}</b><small>${esc(cust(j.cid).name)} · ${j.stage}</small><div>${flags(j).map(f=>`<span class="tag ${f.c}">${f.t}</span>`).join('')}</div></div><a class="btn s" target="_blank" rel="noopener" href="${wa(j)}">Message</a></div>`).join(''):'<div class="empty">Nothing is at risk right now.</div>'}</div>
+<div class="panel"><h2>Recent activity</h2>${act.map(a=>`<div class="item"><div class="m"><b>${esc(a.j.title)}</b><small>${esc(a.t)}</small></div><small>${a.d}</small></div>`).join('')}</div></div>
+<div><div class="ai"><b>Daily briefing</b><br>${brief}<br><small class="mu">Built from your job, payment and task data using fixed rules. Nothing is guessed.</small></div>
+<div class="panel"><h2>Tasks due</h2>${tk.length?tk.map(taskRow).join(''):'<div class="empty">No tasks due.</div>'}<button class="btn s" onclick="go('task')">All tasks</button></div></div></div>`}
+function vJobs(){let L=S.jobs.slice();const q=F.q.toLowerCase();
+if(q)L=L.filter(j=>(j.title+cust(j.cid).name+j.owner+j.specs).toLowerCase().includes(q));
+if(F.stage)L=L.filter(j=>j.stage==F.stage);
+const c=F.chip;if(c=='active')L=L.filter(j=>!done(j));if(c=='overdue')L=L.filter(j=>!done(j)&&diff(j.deadline)<0);
+if(c=='due')L=L.filter(j=>!done(j)&&diff(j.deadline)>=0&&diff(j.deadline)<=3);if(c=='waiting')L=L.filter(j=>!done(j)&&isW(j));
+if(c=='unpaid')L=L.filter(j=>bal(j)>0);if(c=='done')L=L.filter(done);
+L.sort((a,b)=>done(a)-done(b)||(a.deadline||'9999').localeCompare(b.deadline||'9999'));
+const ch=[['all','All'],['active','Active'],['overdue','Overdue'],['due','Due soon'],['waiting','Waiting on customer'],['unpaid','Unpaid'],['done','Completed']];
+return `<div class="bar"><input placeholder="Search ${l1()}, customer or person" value="${esc(F.q)}" oninput="F.q=this.value;keep()"><select onchange="F.stage=this.value;render()"><option value="">All stages</option>${STG().map(s=>`<option ${F.stage==s?'selected':''}>${s}</option>`).join('')}</select><button class="btn" onclick="editStages()">Edit stages</button><button class="btn p" onclick="newJob()">+ New ${l1()}</button></div>
+<div class="chips">${ch.map(x=>`<button class="chip ${c==x[0]?'on':''}" onclick="F.chip='${x[0]}';render()">${x[1]}</button>`).join('')}</div>
+<div class="panel" style="margin-top:12px">${L.length?L.map(jrow).join(''):'<div class="empty">Nothing matches. Clear the filters or add a new one.</div>'}</div>`}
+function keep(){const p=main.querySelector('.panel'),i=main.querySelector('input'),pos=i.selectionStart;render();const n=main.querySelector('input');n.focus();n.setSelectionRange(pos,pos)}
+function vCust(){return `<div class="bar"><h1 style="flex:1;margin:0">Customers</h1><button class="btn p" onclick="newCust()">+ New customer</button></div><div class="panel">${S.cust.map(c=>{const J=S.jobs.filter(j=>j.cid==c.id),o=J.reduce((a,j)=>a+Math.max(0,bal(j)),0);return `<div class="item"><div class="m"><b>${esc(c.name)}</b><small>${esc(c.phone)} ${esc(c.note)}</small></div><div style="text-align:right"><button class="btn s" onclick="go('jobs',{q:'${esc(c.name).replace(/'/g,"")}'})">${J.length} ${J.length==1?l1():lb()}</button><small style="display:block">${o?N(o)+' owing':'Nothing owing'}</small></div></div>`}).join('')}</div>`}
+function vPay(){const O=S.jobs.filter(j=>bal(j)>0).sort((a,b)=>bal(b)-bal(a)),P=S.jobs.flatMap(j=>j.pays.map(p=>({...p,j}))).sort((a,b)=>b.d.localeCompare(a.d)).slice(0,10);
+return `<h1>Payments</h1><div class="grid"><div class="panel"><h2>Outstanding · ${N(O.reduce((a,j)=>a+bal(j),0))}</h2>${O.length?O.map(j=>`<div class="item"><div class="m"><b>${esc(cust(j.cid).name)}</b><small>${esc(j.title)} · paid ${N(paid(j))} of ${N(j.total)}</small></div><div style="text-align:right"><b>${N(bal(j))}</b><br><button class="btn s" onclick="payForm(${j.id})">Record payment</button></div></div>`).join(''):'<div class="empty">Everything is fully paid.</div>'}</div>
+<div class="panel"><h2>Recent payments</h2>${P.map(p=>`<div class="item"><div class="m"><b>${esc(cust(p.j.cid).name)}</b><small>${esc(p.j.title)} · ${p.m} · ${p.d}</small></div><b>${N(p.amt)}</b></div>`).join('')}</div></div>`}
+const taskRow=t=>{const j=t.jid&&job(t.jid);return `<div class="item"><label style="display:flex;gap:10px;margin:0;color:var(--tx);font-size:13px;align-items:flex-start"><input type="checkbox" style="width:auto;margin-top:2px" ${t.done?'checked':''} onchange="tick(${t.id})"><span class="m"><span style="${t.done?'text-decoration:line-through;opacity:.6':''}">${esc(t.text)}</span><br><small class="mu">${t.due}${diff(t.due)<0&&!t.done?' · overdue':''}${j?' · '+esc(j.title):''}</small></span></label></div>`};
+function vTask(){const T=S.tasks.slice().sort((a,b)=>a.done-b.done||a.due.localeCompare(b.due));return `<div class="bar"><h1 style="flex:1;margin:0">Tasks and follow-ups</h1><button class="btn p" onclick="newTask()">+ New task</button></div><div class="panel">${T.length?T.map(taskRow).join(''):'<div class="empty">No tasks yet.</div>'}</div>`}
+function tick(id){const t=S.tasks.find(x=>x.id==id);t.done=t.done?0:1;if(t.done&&t.jid)log(job(t.jid),'Task done: '+t.text);save();render();if(dlg.open&&cur)openJob(cur)}
+// modal helpers
+function modal(title,fields,ok,extra=''){dlg.innerHTML=`<h2>${title}</h2>${extra}${fields.map(f=>`<label>${f.l}</label>${f.o?`<select id="f_${f.k}">${f.o.map(o=>`<option value="${o[0]}" ${o[0]==f.v?'selected':''}>${esc(o[1])}</option>`).join('')}</select>`:f.t=='area'?`<textarea id="f_${f.k}" rows="2">${esc(f.v||'')}</textarea>`:`<input id="f_${f.k}" type="${f.t||'text'}" value="${esc(f.v??'')}">`}`).join('')}<div class="bar" style="justify-content:flex-end"><button class="btn" onclick="dlg.close()">Cancel</button><button class="btn p" id="okb">Save</button></div>`;
+dlg.querySelector('#okb').onclick=()=>{const v={};fields.forEach(f=>v[f.k]=dlg.querySelector('#f_'+f.k).value.trim());if(ok(v)!==false){dlg.close();save();render();if(cur&&job(cur))openJob(cur)}};if(!dlg.open)dlg.showModal()}
+let cur=null,ST=[],STL='Orders';
+function setup(){cur=null;modal('Set up your business',[{k:'name',l:'Business name'},{k:'owner',l:'Your name'}],v=>{S.name=v.name||'My business';S.owner=v.owner;S.stages=mkSt();S.label='Orders';S.setup=1})}
+function editStages(){ST=S.stages.map(s=>({...s,o:s.n}));STL=LB();stForm()}
+function stForm(){dlg.innerHTML=`<h2>Stages and wording</h2><div class="mu">Each ${l1()} moves through these in order. The last stage means finished. <b>Waiting</b> = you are waiting on the customer (drives alerts). <b>Ready</b> = it should be paid for by now.</div><label>Call them</label><select onchange="STL=this.value">${Object.keys(NM).map(x=>`<option ${x==STL?'selected':''}>${x}</option>`).join('')}</select>${ST.map((s,i)=>`<div class="item" style="gap:6px;flex-wrap:wrap"><input value="${esc(s.n)}" oninput="ST[${i}].n=this.value" style="flex:1;min-width:140px"><label style="margin:0;display:flex;gap:3px"><input type="checkbox" style="width:auto" ${s.w?'checked':''} onchange="ST[${i}].w=+this.checked">Waiting</label><label style="margin:0;display:flex;gap:3px"><input type="checkbox" style="width:auto" ${s.r?'checked':''} onchange="ST[${i}].r=+this.checked">Ready</label><button class="btn s" onclick="stMv(${i},-1)">↑</button><button class="btn s" onclick="stMv(${i},1)">↓</button><button class="btn s" onclick="if(ST.length>2){ST.splice(${i},1);stForm()}">✕</button></div>`).join('')}<div class="bar"><button class="btn" onclick="ST.push({n:'New stage',w:0,r:0,o:null});stForm()">+ Add stage</button><span style="flex:1"></span><button class="btn" onclick="dlg.close()">Cancel</button><button class="btn p" onclick="saveSt()">Save</button></div>`;if(!dlg.open)dlg.showModal()}
+function stMv(i,d){const j=i+d;if(j<0||j>=ST.length)return;[ST[i],ST[j]]=[ST[j],ST[i]];stForm()}
+function saveSt(){const nm=ST.map(s=>s.n.trim());if(nm.some(n=>!n)||new Set(nm).size<nm.length){alert('Every stage needs a unique name');return}
+const map={},old=S.stages[S.stages.length-1].n;ST.forEach((s,i)=>{s.n=nm[i];if(s.o)map[s.o]=s.n});
+const oldN=S.stages.map(x=>x.n);S.jobs.forEach(j=>{if(map[j.stage]){j.stage=map[j.stage];return}if(j.stage==old){j.stage=ST[ST.length-1].n;return}let k=oldN.indexOf(j.stage)-1;while(k>=0&&!map[oldN[k]])k--;j.stage=k>=0?map[oldN[k]]:ST[0].n});S.stages=ST.map(s=>({n:s.n,w:s.w?1:0,r:s.r?1:0}));S.label=STL;save();dlg.close();render()}
+function feedback(){dlg.innerHTML=`<h2>Send feedback</h2><div class="mu">What was confusing, missing or useless? What would you use every day?</div><textarea id="fb" rows="6" style="margin-top:10px"></textarea><div class="bar" style="justify-content:flex-end"><button class="btn" onclick="dlg.close()">Close</button><button class="btn" onclick="fbCopy()">Copy</button><button class="btn p" onclick="fbWa()">Send on WhatsApp</button></div>`;if(!dlg.open)dlg.showModal()}
+const fbText=()=>'OpsPilot feedback ('+S.name+'):\n'+dlg.querySelector('#fb').value;
+function fbWa(){window.open('https://wa.me/'+FB_NUMBER+'?text='+encodeURIComponent(fbText()),'_blank')}
+function fbCopy(){try{navigator.clipboard.writeText(fbText());alert('Copied')}catch(e){alert('Select the text and copy it')}}
+
+function newCust(){cur=null;modal('New customer',[{k:'name',l:'Name'},{k:'phone',l:'WhatsApp number (e.g. 2348012345678)',t:'tel'},{k:'note',l:'Note'}],v=>{if(!v.name){alert('Enter a name');return false}S.cust.push({id:S.nid++,...v})})}
+function newJob(){cur=null;modal('New '+l1(),[{k:'cid',l:'Customer',o:[['','Choose a customer'],...S.cust.map(c=>[c.id,c.name])]},{k:'cn',l:'Or add a new customer: name'},{k:'cp',l:'Their WhatsApp number (e.g. 2348012345678)',t:'tel'},{k:'title',l:'What is it? (e.g. 500 notebooks, size 42 sneakers)'},{k:'specs',l:'Details (size, colour, address, notes)',t:'area'},{k:'deadline',l:'Due date (optional)',t:'date'},{k:'owner',l:'Assigned to (optional)'},{k:'total',l:'Total amount (₦)',t:'number'}],v=>{let cid=+v.cid;if(v.cn){cid=S.nid++;S.cust.push({id:cid,name:v.cn,phone:v.cp.replace(/\D/g,''),note:''})}if(!cid||!v.title||v.total===''||!(+v.total>=0)){alert('Choose or add a customer, then enter what it is and the amount');return false}const id=S.nid++;S.jobs.push({id,cid,title:v.title,desc:'',specs:v.specs,stage:S.stages[0].n,since:off(0),deadline:v.deadline,owner:v.owner,total:+v.total,pays:[],notes:'',blocker:'',log:[{d:off(0),t:'Created'}]});cur=id})}
+function newTask(jid){modal('New task',[{k:'text',l:'What needs to happen?'},{k:'due',l:'Due',t:'date',v:off(1)}],v=>{if(!v.text){alert('Describe the task');return false}S.tasks.push({id:S.nid++,jid:jid||null,text:v.text,due:v.due,done:0});if(jid)log(job(jid),'Task added: '+v.text)})}
+function payForm(id){cur=id;const j=job(id);modal('Record payment',[{k:'amt',l:`Amount (₦) · balance ${N(bal(j))}`,t:'number'},{k:'m',l:'Method',o:['Transfer','Cash','POS'].map(x=>[x,x])},{k:'d',l:'Date',t:'date',v:off(0)}],v=>{const a=+v.amt;if(!(a>0)){alert('Enter an amount above 0');return false}if(a>bal(j)&&!confirm(`That is ${N(a-bal(j))} more than the balance. Record anyway?`))return false;j.pays.push({d:v.d,amt:a,m:v.m});log(j,`Payment ${N(a)} recorded (${v.m})`)})}
+function delPay(id,k){const j=job(id),p=j.pays[k];if(!confirm('Remove the '+N(p.amt)+' payment? Use this only to fix a mistake.'))return;j.pays.splice(k,1);log(j,'Payment of '+N(p.amt)+' removed');save();render();openJob(id)}
+function editJob(id){cur=id;const j=job(id);modal('Edit '+l1(),[{k:'title',l:'Job title',v:j.title},{k:'specs',l:'Details (size, colour, address, notes)',t:'area',v:j.specs},{k:'owner',l:'Assigned to',v:j.owner},{k:'total',l:'Total amount (₦)',t:'number',v:j.total},{k:'blocker',l:'What is holding this job up? (leave empty if nothing)',v:j.blocker}],v=>{if(!v.title||!(+v.total>=0)){alert('Title and a valid amount are required');return false}if(+v.total!=j.total)log(j,'Total changed from '+N(j.total)+' to '+N(+v.total));if(v.blocker!=j.blocker)log(j,v.blocker?'Holding up: '+v.blocker:'Blocker cleared');Object.assign(j,{title:v.title,specs:v.specs,owner:v.owner,total:+v.total,blocker:v.blocker})})}
+function setStage(id,s){const j=job(id);if(s==j.stage)return;j.stage=s;j.since=off(0);log(j,'Moved to '+s);save();render();openJob(id)}
+function addNote(id){const el=dlg.querySelector('#nt'),t=el.value.trim();if(!t)return;const j=job(id);log(j,'Note: '+t);save();openJob(id)}
+function openJob(id){cur=id;const j=job(id),c=cust(j.cid),i=STG().indexOf(j.stage),nx=STG()[i+1];
+dlg.innerHTML=`<div class="bar" style="justify-content:space-between;margin-top:0"><h2 style="margin:0">${esc(j.title)}</h2><button class="btn s" onclick="dlg.close()">Close</button></div>
+<div class="mu">${esc(c.name)} · ${esc(c.phone)}</div><div style="margin:8px 0">${flags(j).map(f=>`<span class="tag ${f.c}">${f.t}</span>`).join('')}</div>
+<div class="two"><div><label>Stage</label><select onchange="setStage(${id},this.value)">${STG().map(s=>`<option ${s==j.stage?'selected':''}>${s}</option>`).join('')}</select></div><div><label>Due date (optional)</label><input type="date" value="${j.deadline}" onchange="job(${id}).deadline=this.value;log(job(${id}),'Deadline set to '+this.value);save();render();openJob(${id})"></div></div>
+${nx?`<button class="btn p" style="margin-top:10px;width:100%" onclick="setStage(${id},'${nx}')">Move to ${nx}</button>`:''}
+<div class="two" style="margin-top:12px"><div class="card" style="cursor:default"><div class="l">Total / paid</div><div class="v" style="font-size:17px">${N(j.total)} / ${N(paid(j))}</div></div><div class="card" style="cursor:default"><div class="l">Balance</div><div class="v" style="font-size:17px">${N(bal(j))}</div></div></div>
+<label>Payments</label>${j.pays.map((p,k)=>`<div class="item" style="padding:6px 0"><small>${p.d} · ${p.m}</small><span>${N(p.amt)} <button class="btn s" onclick="delPay(${id},${k})">Remove</button></span></div>`).join('')||'<small class="mu">No payments yet</small>'}<div class="bar"><button class="btn" onclick="payForm(${id})">Record payment</button><button class="btn" onclick="editJob(${id})">Edit details</button><button class="btn" onclick="newTask(${id})">Add task</button><a class="btn" target="_blank" rel="noopener" href="${wa(j)}">WhatsApp ${esc(c.name.split(' ')[0])}</a></div>
+<div class="ai" style="font-size:13px"><b>Suggested message</b><br>${esc(draft(j))}</div>
+<label>Details</label><div>${esc(j.specs)||'<span class="mu">None recorded</span>'}</div><label>Assigned to</label><div>${esc(j.owner)||'Unassigned'}</div>
+<label>Add a note</label><div class="bar" style="margin:0"><input id="nt" placeholder="e.g. Customer asked for blue foil"><button class="btn" onclick="addNote(${id})">Add</button></div>
+<label>Tasks</label>${S.tasks.filter(t=>t.jid==id).map(taskRow).join('')||'<small class="mu">No tasks for this job</small>'}
+<label>Timeline</label><div class="tl">${j.log.slice().reverse().map(l=>`<div>${esc(l.t)}<br><small>${l.d}</small></div>`).join('')}</div>`;if(!dlg.open)dlg.showModal()}
+load();biz.value=BIZ;render();if(BIZ=='own'&&!S.setup)setup();
+</script></body></html>
