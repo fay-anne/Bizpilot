@@ -36,8 +36,8 @@ dialog::backdrop{background:#0008}label{display:block;font-size:12px;color:var(-
 .empty{padding:22px;text-align:center;color:var(--mu)}
 @media(max-width:800px){.cards{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}}
 @media(max-width:420px){main,nav{padding-left:12px;padding-right:12px}.two{grid-template-columns:1fr}}
-header{flex-wrap:wrap;gap:8px}header>div{display:flex;gap:6px;align-items:center;flex-wrap:wrap}</style></head><body>
-<header><div><div class="brand">OpsPilot</div></div><div style="display:flex;gap:8px;align-items:center"><select id="biz" onchange="setBiz(this.value)" style="width:auto;padding:6px 8px"><option value="demo">Sample data</option><option value="own">My own data</option></select><button class="btn s" onclick="feedback()">Feedback</button><button class="btn s" onclick="resetData()">Reset</button></div></header>
+header{flex-wrap:wrap;gap:8px}header>div{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.menu{position:relative}.menu summary{list-style:none;cursor:pointer}.menu summary::-webkit-details-marker{display:none}.mpop{position:absolute;right:0;top:38px;background:var(--pn);border:1px solid var(--bd);border-radius:10px;padding:6px;display:flex;flex-direction:column;min-width:170px;z-index:9;box-shadow:0 6px 20px #0002}.mpop button{background:none;border:0;color:var(--tx);font:inherit;text-align:left;padding:10px;cursor:pointer;border-radius:7px}.mpop button:hover{background:var(--bg)}</style></head><body>
+<header><div><div class="brand">OpsPilot</div><div class="sub" id="bn"></div></div><div style="display:flex;gap:8px;align-items:center"><details class="menu"><summary class="btn s">⋯</summary><div class="mpop"><button onclick="this.closest('details').open=false;feedback()">Send feedback</button><button onclick="this.closest('details').open=false;resetData()">Reset all data</button></div></details></div></header>
 <nav id="nav"></nav><main id="main"></main><dialog id="dlg"></dialog>
 <script>
 const mkSt=()=>[['New'],['Quoted','w'],['Awaiting payment','w'],['In progress'],['Ready','r'],['Completed']].map(x=>({n:x[0],w:x[1]=='w'?1:0,r:x[1]=='r'?1:0}));
@@ -55,28 +55,16 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 let S,view='dash',F={q:'',stage:'',chip:'all'};
 const C=(id,name,phone,note='')=>({id,name,phone,note});
 const BIZS={
-demo:()=>({nid:100,stages:mkSt(),label:'Orders',name:'Sample business',owner:'Ada',
-cust:[C(1,'Chinwe Okafor','2348030000001','Corporate gifts'),C(2,'Tola Adeyemi','2348030000002','Instagram buyer'),C(3,'Mrs Adaeze Nwosu','2348030000003',''),C(4,'Mr Yusuf','2348030000004','Generator customer'),C(5,'Amaka Bello','2348030000005','Prefers WhatsApp')],
-jobs:[
-J(1,1,'200 branded notebooks','A5, foil logo','In progress',-8,3,'Tunde',250000,[[-8,100000,'Transfer'],[-7,50000,'Transfer']],[[-10,'Created'],[-8,'Deposit received'],[-8,'Moved to In progress']]),
-J(2,2,'Sneakers, size 42','White. Deliver to Lekki','Awaiting payment',-3,1,'Kemi',65000,[],[[-3,'Created'],[-3,'Moved to Awaiting payment']]),
-J(3,3,'Wardrobe and dressing table','Mahogany finish, mirror','Quoted',-6,21,'Ife',320000,[],[[-7,'Created'],[-6,'Moved to Quoted']]),
-J(4,4,'Generator repair','5kVA, will not start','In progress',-9,-4,'Segun',45000,[[-8,20000,'Cash']],[[-9,'Created'],[-8,'Part-payment ₦20,000 received'],[-8,'Moved to In progress']],'Waiting for carburettor part'),
-J(5,5,'3 banners for market launch','3m x 1m, full colour','Quoted',-5,2,'Bisi',54500,[[-4,25000,'Cash']],[[-6,'Created'],[-5,'Moved to Quoted'],[-4,'Part-payment ₦25,000 recorded']]),
-J(6,3,'Fridge repair','Gas refill and thermostat','Ready',-2,-1,'Segun',30000,[[-6,10000,'Cash']],[[-7,'Created'],[-2,'Moved to Ready']]),
-J(7,1,'Wedding decoration','Venue: Wuse, 150 guests','New',-1,14,'Seyi',150000,[],[[-1,'Created']]),
-J(8,2,'Leather handbag','Black','Completed',-9,-8,'Kemi',52000,[[-9,52000,'Transfer']],[[-10,'Created'],[-8,'Delivered']])],
-tasks:[T(1,6,'Call Mrs Cole: fridge ready, ₦20,000 balance',0),T(2,4,'Tell Mr Yusuf about the part delay',-1),T(3,2,'Chase Tola for payment of ₦65,000',0),T(4,5,'Chase Amaka for banner approval',0)]}),
 own:()=>({nid:100,name:'My business',owner:'',stages:mkSt(),label:'Orders',cust:[],jobs:[],tasks:[]})
 };
 function T(id,jid,text,d){return{id,jid,text,due:off(d),done:0}}
 function J(id,cid,title,specs,stage,c,dl,owner,total,pays,log,blocker=''){return{id,cid,title,desc:'',specs,stage,since:off(c),deadline:dl===null?'':off(dl),owner,total,pays:pays.map(p=>({d:off(p[0]),amt:p[1],m:p[2]})),notes:'',blocker,log:log.map(l=>({d:off(l[0]),t:l[1]}))}}
-let BIZ='demo';try{BIZ=localStorage.getItem('opspilot_biz')||'demo'}catch(e){}if(!BIZS[BIZ])BIZ='demo';
+let BIZ='own';
 const seed=()=>BIZS[BIZ]();
 function load(){try{S=JSON.parse(localStorage.getItem('opspilot_v3_'+BIZ))}catch(e){}if(!S)S=seed()}
 function save(){try{localStorage.setItem('opspilot_v3_'+BIZ,JSON.stringify(S))}catch(e){}}
 function setBiz(b){BIZ=b;try{localStorage.setItem('opspilot_biz',b)}catch(e){}load();F={q:'',stage:'',chip:'all'};cur=null;if(dlg.open)dlg.close();render();if(BIZ=='own'&&!S.setup)setup()}
-function resetData(){if(confirm('Reset this business to its original demo data? Your changes will be lost.')){S=seed();save();render();if(BIZ=='own')setup()}}
+function resetData(){if(confirm('Delete all your customers, orders and payments and start again? This cannot be undone.')){S=seed();save();render();if(BIZ=='own')setup()}}
 const cust=id=>S.cust.find(c=>c.id==id)||{name:'Unknown',phone:''},job=id=>S.jobs.find(j=>j.id==id);
 const paid=j=>j.pays.reduce((a,p)=>a+p.amt,0),bal=j=>j.total-paid(j),done=j=>j.stage==S.stages[S.stages.length-1].n;
 const lastAct=j=>j.log.length?j.log[j.log.length-1].d:j.since;
@@ -95,17 +83,17 @@ else b=(j.deadline&&diff(j.deadline)<0)?`here's an update on ${t}: it's at "${st
 return `Hello ${n}, ${b}`}
 function wa(j){return `https://wa.me/${cust(j.cid).phone}?text=${encodeURIComponent(draft(j))}`}
 const tabs=[['dash','Dashboard'],['jobs','Jobs'],['cust','Customers'],['pay','Payments'],['task','Tasks']];
-function render(){nav.innerHTML=tabs.map(t=>`<button class="${view==t[0]?'on':''}" onclick="go('${t[0]}')">${t[0]=='jobs'?LB():t[1]}</button>`).join('');
+function render(){bn.textContent=S.name&&S.name!='My business'?S.name:'';nav.innerHTML=tabs.map(t=>`<button class="${view==t[0]?'on':''}" onclick="go('${t[0]}')">${t[0]=='jobs'?LB():t[1]}</button>`).join('');
 main.innerHTML={dash:vDash,jobs:vJobs,cust:vCust,pay:vPay,task:vTask}[view]()}
 function go(v,f){view=v;if(f)F={q:'',stage:'',chip:'all',...f};if(v=='jobs'&&!f)F={q:'',stage:'',chip:'all'};render();scrollTo(0,0)}
 const jrow=j=>`<div class="item" style="cursor:pointer" onclick="openJob(${j.id})"><div class="m"><b>${esc(j.title)}</b><small>${esc(cust(j.cid).name)} · ${j.stage}${j.deadline?' · due '+j.deadline:''}</small><div>${flags(j).map(f=>`<span class="tag ${f.c}">${f.t}</span>`).join('')}</div></div><div style="text-align:right"><b>${N(j.total)}</b>${bal(j)>0&&!done(j)?`<small>${N(bal(j))} owing</small>`:`<small>${bal(j)<=0?'Paid':''}</small>`}</div></div>`;
-function vDash(){const A=S.jobs.filter(j=>!done(j)),od=A.filter(j=>diff(j.deadline)<0),ds=A.filter(j=>{const d=diff(j.deadline);return d>=0&&d<=3}),wt=A.filter(j=>isW(j)),owe=S.jobs.reduce((a,j)=>a+Math.max(0,bal(j)),0);
+function vDash(){if(!S.jobs.length)return `<h1>Welcome${S.owner?', '+esc(S.owner):''}</h1><div class="panel" style="margin-top:16px;text-align:center;padding:30px 20px"><div style="font-size:16px;font-weight:700">Add your first ${l1()}</div><div class="mu" style="margin:8px 0 16px">Track what is due, what is unpaid, and who you need to follow up with, all in one place.</div><button class="btn p" onclick="newJob()">+ New ${l1()}</button></div>`;const A=S.jobs.filter(j=>!done(j)),od=A.filter(j=>diff(j.deadline)<0),ds=A.filter(j=>{const d=diff(j.deadline);return d>=0&&d<=3}),wt=A.filter(j=>isW(j)),owe=S.jobs.reduce((a,j)=>a+Math.max(0,bal(j)),0);
 const att=A.filter(j=>flags(j).length).sort((a,b)=>sev(b)-sev(a));
 const tk=S.tasks.filter(t=>!t.done&&diff(t.due)<=0);
 const brief=`You have ${A.length} active ${lb()}. ${od.length} overdue, ${ds.length} due within 3 days, ${wt.length} waiting on customer action. ${N(owe)} is outstanding across all jobs. ${tk.length} task${tk.length==1?'':'s'} due today or overdue.`;
 const act=S.jobs.flatMap(j=>j.log.map(l=>({...l,j}))).sort((a,b)=>b.d.localeCompare(a.d)).slice(0,6);
 return `<h1>Good morning${S.owner?', '+esc(S.owner):''}</h1><div class="mu">${esc(S.name)} · ${new Date().toLocaleDateString('en-NG',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</div>
-${BIZ!='own'?'<div class="tag" style="margin:10px 0;padding:8px 10px;white-space:normal">Sample data. Switch to “My own data” at the top to try your real '+lb()+'.</div>':S.jobs.length?'':'<div class="panel" style="margin:12px 0">No '+lb()+' yet. <button class="btn p" onclick="newJob()">+ New '+l1()+'</button></div>'}<div class="cards"><div class="card" onclick="go('jobs',{chip:'active'})"><div class="l">Active ${lb()}</div><div class="v">${A.length}</div></div>
+<div class="cards"><div class="card" onclick="go('jobs',{chip:'active'})"><div class="l">Active ${lb()}</div><div class="v">${A.length}</div></div>
 <div class="card" onclick="go('jobs',{chip:'due'})"><div class="l">Due in 3 days</div><div class="v">${ds.length}</div></div>
 <div class="card" onclick="go('jobs',{chip:'overdue'})"><div class="l">Overdue</div><div class="v">${od.length}</div></div>
 <div class="card" onclick="go('jobs',{chip:'waiting'})"><div class="l">Waiting on customer</div><div class="v">${wt.length}</div></div>
@@ -137,7 +125,7 @@ function tick(id){const t=S.tasks.find(x=>x.id==id);t.done=t.done?0:1;if(t.done&
 function modal(title,fields,ok,extra=''){dlg.innerHTML=`<h2>${title}</h2>${extra}${fields.map(f=>`<label>${f.l}</label>${f.o?`<select id="f_${f.k}">${f.o.map(o=>`<option value="${o[0]}" ${o[0]==f.v?'selected':''}>${esc(o[1])}</option>`).join('')}</select>`:f.t=='area'?`<textarea id="f_${f.k}" rows="2">${esc(f.v||'')}</textarea>`:`<input id="f_${f.k}" type="${f.t=='number'?'text':f.t||'text'}" ${f.t=='number'?'inputmode="decimal" placeholder="e.g. 50000"':''} value="${esc(f.v??'')}">`}`).join('')}<div class="bar" style="justify-content:flex-end"><button class="btn" onclick="dlg.close()">Cancel</button><button class="btn p" id="okb">Save</button></div>`;
 dlg.querySelector('#okb').onclick=()=>{const v={};fields.forEach(f=>{const x=dlg.querySelector('#f_'+f.k).value.trim();v[f.k]=f.t=='number'?x.replace(/[^\d.]/g,''):x});if(ok(v)!==false){dlg.close();save();render();if(cur&&job(cur))openJob(cur)}};if(!dlg.open)dlg.showModal()}
 let cur=null,ST=[],STL='Orders';
-function setup(){cur=null;modal('Set up your business',[{k:'name',l:'Business name'},{k:'owner',l:'Your name'}],v=>{S.name=v.name||'My business';S.owner=v.owner;S.stages=mkSt();S.label='Orders';S.setup=1})}
+function setup(){cur=null;modal('Welcome to OpsPilot',[{k:'name',l:'Business name'},{k:'owner',l:'Your name'}],v=>{S.name=v.name||'My business';S.owner=v.owner;S.stages=mkSt();S.label='Orders';S.setup=1},'<div class="mu">Takes 10 seconds. Your information is saved on this phone.</div>')}
 function editStages(){ST=S.stages.map(s=>({...s,o:s.n}));STL=LB();stForm()}
 function stForm(){dlg.innerHTML=`<h2>Stages and wording</h2><div class="mu">Each ${l1()} moves through these in order. The last stage means finished. <b>Waiting</b> = you are waiting on the customer (drives alerts). <b>Ready</b> = it should be paid for by now.</div><label>Call them</label><select onchange="STL=this.value">${Object.keys(NM).map(x=>`<option ${x==STL?'selected':''}>${x}</option>`).join('')}</select>${ST.map((s,i)=>`<div class="item" style="gap:6px;flex-wrap:wrap"><input value="${esc(s.n)}" oninput="ST[${i}].n=this.value" style="flex:1;min-width:140px"><label style="margin:0;display:flex;gap:3px"><input type="checkbox" style="width:auto" ${s.w?'checked':''} onchange="ST[${i}].w=+this.checked">Waiting</label><label style="margin:0;display:flex;gap:3px"><input type="checkbox" style="width:auto" ${s.r?'checked':''} onchange="ST[${i}].r=+this.checked">Ready</label><button class="btn s" onclick="stMv(${i},-1)">↑</button><button class="btn s" onclick="stMv(${i},1)">↓</button><button class="btn s" onclick="if(ST.length>2){ST.splice(${i},1);stForm()}">✕</button></div>`).join('')}<div class="bar"><button class="btn" onclick="ST.push({n:'New stage',w:0,r:0,o:null});stForm()">+ Add stage</button><span style="flex:1"></span><button class="btn" onclick="dlg.close()">Cancel</button><button class="btn p" onclick="saveSt()">Save</button></div>`;if(!dlg.open)dlg.showModal()}
 function editCust(id){cur=null;const c=cust(id);modal('Edit customer',[{k:'name',l:'Name',v:c.name},{k:'phone',l:'WhatsApp number (e.g. 2348012345678)',t:'tel',v:c.phone},{k:'note',l:'Note',v:c.note}],v=>{if(!v.name){alert('Enter a name');return false}let ph=v.phone.replace(/\D/g,'');if(/^0\d{10}$/.test(ph))ph='234'+ph.slice(1);c.name=v.name;c.phone=ph;c.note=v.note});dlg.insertAdjacentHTML('beforeend','<div style="text-align:center;margin-top:4px"><a href="#" onclick="delCust('+id+');return false" style="color:var(--mu);font-size:12px">Delete this customer</a></div>')}
@@ -172,5 +160,5 @@ ${nx?`<button class="btn p" style="margin-top:10px;width:100%" onclick="setStage
 <label>Add a note</label><div class="bar" style="margin:0"><input id="nt" placeholder="e.g. Customer asked for blue foil"><button class="btn" onclick="addNote(${id})">Add</button></div>
 <label>Tasks</label>${S.tasks.filter(t=>t.jid==id).map(taskRow).join('')||'<small class="mu">No tasks for this job</small>'}
 <label>Timeline</label><div class="tl">${j.log.slice().reverse().map(l=>`<div>${esc(l.t)}<br><small>${l.d}</small></div>`).join('')}</div>`;if(!dlg.open)dlg.showModal()}
-load();biz.value=BIZ;render();if(BIZ=='own'&&!S.setup)setup();
+load();render();if(BIZ=='own'&&!S.setup)setup();
 </script></body></html>
