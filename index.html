@@ -160,5 +160,8 @@ ${nx?`<button class="btn p" style="margin-top:10px;width:100%" onclick="setStage
 <label>Add a note</label><div class="bar" style="margin:0"><input id="nt" placeholder="e.g. Customer asked for blue foil"><button class="btn" onclick="addNote(${id})">Add</button></div>
 <label>Tasks</label>${S.tasks.filter(t=>t.jid==id).map(taskRow).join('')||'<small class="mu">No tasks for this job</small>'}
 <label>Timeline</label><div class="tl">${j.log.slice().reverse().map(l=>`<div>${esc(l.t)}<br><small>${l.d}</small></div>`).join('')}</div>`;if(!dlg.open)dlg.showModal()}
+let hp=0;dlg.addEventListener('close',()=>{if(hp){hp=0;try{history.back()}catch(e){}}});
+const _sm=dlg.showModal.bind(dlg);dlg.showModal=()=>{if(!dlg.open){try{history.pushState({d:1},'');hp=1}catch(e){hp=0}_sm()}};
+addEventListener('popstate',()=>{if(dlg.open){hp=0;dlg.close()}});
 load();render();if(BIZ=='own'&&!S.setup)setup();
 </script></body></html>
