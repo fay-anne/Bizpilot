@@ -42,16 +42,12 @@ header{flex-wrap:wrap;gap:8px}header>div{display:flex;gap:6px;align-items:center
 .pt .ph{font-size:11px;text-transform:uppercase;color:var(--mu);font-weight:700;cursor:default}
 @media(max-width:800px){.pt .ph{display:none}.pt .pr{grid-template-columns:1fr 1fr 1fr;gap:6px}.pt .pr>div:nth-child(1),.pt .pr>div:nth-child(2),.pt .pr>div:nth-child(6),.pt .pr>div:nth-child(7),.pt .pr>div:nth-child(8){grid-column:1/-1}.pt .pr>div[data-l]::before{content:attr(data-l);display:block;color:var(--mu);font-size:11px}.pt .pr>div:nth-child(7)::before{display:inline;content:'Due: '}}
 .dw{position:relative;display:flex;gap:6px;align-items:center}.dtxt{flex:1;min-width:0}.dhid{position:absolute;right:0;top:0;opacity:0;pointer-events:none;width:1px;height:1px}
-.hb{display:block;min-width:0;max-width:calc(100% - 64px)}
-.bname{font-size:21px;font-weight:800;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.hb .brand{font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--mu);margin-top:2px}
-.hb.nn .brand{font-size:19px;letter-spacing:0;text-transform:none;color:var(--tx);margin:0}.hb.nn .bname{display:none}
-@media(min-width:801px){.bname{font-size:24px}}
+#bn{font-size:16px;font-weight:700;color:var(--tx);min-width:0;overflow-wrap:anywhere}
 </style><!-- Vercel Web Analytics -->
 <script>window.va=window.va||function(){(window.va.q=window.va.q||[]).push(arguments)};</script>
 <script defer src="/_vercel/insights/script.js"></script>
 </head><body>
-<header><div class="hb"><div class="bname" id="bn"></div><div class="brand">OpsPilot</div></div><div style="display:flex;gap:8px;align-items:center"><details class="menu"><summary class="btn s">⋯</summary><div class="mpop"><button onclick="this.closest('details').open=false;feedback()">Send feedback</button><button onclick="this.closest('details').open=false;resetData()">Reset all data</button></div></details></div></header>
+<header><div><div class="brand">OpsPilot</div><div class="sub" id="bn"></div></div><div style="display:flex;gap:8px;align-items:center"><details class="menu"><summary class="btn s">⋯</summary><div class="mpop"><button onclick="this.closest('details').open=false;feedback()">Send feedback</button><button onclick="this.closest('details').open=false;resetData()">Reset all data</button></div></details></div></header>
 <nav id="nav"></nav><main id="main"></main><dialog id="dlg"></dialog>
 <script>
 const mkSt=()=>[['New'],['Quoted','w'],['Awaiting payment','w'],['In progress'],['Ready','r'],['Completed']].map(x=>({n:x[0],w:x[1]=='w'?1:0,r:x[1]=='r'?1:0}));
@@ -117,7 +113,7 @@ else b=(j.deadline&&diff(j.deadline)<0)?`here's an update on ${t}: it's at "${st
 return `Hello ${n}, ${b}`}
 function wa(j){return `https://wa.me/${cust(j.cid).phone}?text=${encodeURIComponent(draft(j))}`}
 const tabs=[['dash','Dashboard'],['jobs','Jobs'],['cust','Customers'],['pay','Payments'],['task','Tasks']];
-function render(){{const nm=S.name&&S.name!='My business'?S.name:'';bn.textContent=nm;bn.title=nm;bn.parentNode.classList.toggle('nn',!nm)}nav.innerHTML=tabs.map(t=>`<button class="${view==t[0]?'on':''}" onclick="go('${t[0]}')">${t[0]=='jobs'?LB():t[1]}</button>`).join('');
+function render(){bn.textContent=S.name&&S.name!='My business'?S.name:'';nav.innerHTML=tabs.map(t=>`<button class="${view==t[0]?'on':''}" onclick="go('${t[0]}')">${t[0]=='jobs'?LB():t[1]}</button>`).join('');
 main.innerHTML={dash:vDash,jobs:vJobs,cust:vCust,pay:vPay,task:vTask}[view]()}
 function go(v,f){view=v;if(f)F={q:'',stage:'',chip:'all',...f};if(v=='jobs'&&!f)F={q:'',stage:'',chip:'all'};render();scrollTo(0,0)}
 const jrow=j=>`<div class="item" style="cursor:pointer" onclick="openJob(${j.id})"><div class="m"><b>${esc(j.title)}</b><small>${esc(cust(j.cid).name)} · ${j.stage}${j.deadline?' · due '+fmtD(j.deadline):''}</small><div>${flags(j).map(f=>`<span class="tag ${f.c}">${f.t}</span>`).join('')}</div></div><div style="text-align:right"><b>${N(j.total)}</b><small>${bal(j)>0?N(bal(j))+' owing':pstat(j)}</small></div></div>`;
