@@ -54,10 +54,15 @@ const NM={Orders:['order','orders'],Jobs:['job','jobs'],Repairs:['repair','repai
 const LB=()=>S.label||'Orders',l1=()=>NM[LB()][0],lb=()=>NM[LB()][1];
 const FB_NUMBER='2349037370539';
 
-const KEY='opspilot_v1',T0=new Date();T0.setHours(0,0,0,0);
-const ymd=d=>{const z=new Date(d.getTime()-d.getTimezoneOffset()*6e4);return z.toISOString().slice(0,10)};
-const off=n=>{const d=new Date(T0);d.setDate(d.getDate()+n);return ymd(d)};
-const diff=s=>!s?1e6:Math.round((new Date(s+'T00:00:00')-T0)/864e5);
+const KEY='opspilot_v1';
+// ---- Dates: one source of truth. Calendar days in the phone's local time, never hours. ----
+const dayNo=(y,m,d)=>Date.UTC(y,m,d)/864e5;
+const todayNo=()=>{const n=new Date();return dayNo(n.getFullYear(),n.getMonth(),n.getDate())};
+const parseDay=x=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(x||'');return m?dayNo(+m[1],+m[2]-1,+m[3]):null};
+const off=n=>new Date((todayNo()+n)*864e5).toISOString().slice(0,10);
+const diff=x=>{const d=parseDay(x);return d===null?1e6:d-todayNo()};
+const dueLabel=d=>d<0?`Overdue by ${-d} day${d<-1?'s':''}`:d==0?'Due today':d==1?'Due tomorrow':`Due in ${d} days`;
+const dueSoon=j=>{const d=diff(j.deadline);return d>=0&&d<=3};
 const N=n=>'₦'+Math.round(n).toLocaleString('en-NG');
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let S,view='dash',F={q:'',stage:'',chip:'all'};
@@ -83,7 +88,7 @@ const pChips=j=>`<span class="tag ${pCls(j)}">${pstat(j)}</span>`+(pOver(j)?`<sp
 const recd=()=>S.jobs.reduce((a,j)=>a+paid(j),0),owedAll=()=>S.jobs.reduce((a,j)=>a+Math.max(0,bal(j)),0);
 const lastAct=j=>j.log.length?j.log[j.log.length-1].d:j.since;
 function flags(j){const pf=pOver(j)?[{s:3,c:'r',t:`Payment overdue by ${-diff(j.payDue)} day${diff(j.payDue)<-1?'s':''}, ${N(bal(j))} owing`}]:[];if(done(j))return pf;const f=[],d=diff(j.deadline);if(j.blocker)f.push({s:3,c:'r',t:'Holding up: '+j.blocker});
-if(d<0)f.push({s:3,c:'r',t:`Overdue by ${-d} day${d<-1?'s':''}`});else if(d<=3)f.push({s:2,c:'y',t:d?`Due in ${d} day${d>1?'s':''}`:'Due today'});
+if(d<0)f.push({s:3,c:'r',t:dueLabel(d)});else if(d<=3)f.push({s:2,c:'y',t:dueLabel(d)});
 const w=-diff(j.since);if(isW(j)&&w>=3)f.push({s:2,c:'y',t:`Waiting on customer ${w} days (${j.stage})`});
 if(isR(j)&&bal(j)>0)f.push({s:2,c:'y',t:`${j.stage} but ${N(bal(j))} unpaid`});
 const q=-diff(lastAct(j));if(q>=5&&!isW(j))f.push({s:1,c:'y',t:`No update in ${q} days`});
@@ -101,14 +106,14 @@ function render(){bn.textContent=S.name&&S.name!='My business'?S.name:'';nav.inn
 main.innerHTML={dash:vDash,jobs:vJobs,cust:vCust,pay:vPay,task:vTask}[view]()}
 function go(v,f){view=v;if(f)F={q:'',stage:'',chip:'all',...f};if(v=='jobs'&&!f)F={q:'',stage:'',chip:'all'};render();scrollTo(0,0)}
 const jrow=j=>`<div class="item" style="cursor:pointer" onclick="openJob(${j.id})"><div class="m"><b>${esc(j.title)}</b><small>${esc(cust(j.cid).name)} · ${j.stage}${j.deadline?' · due '+j.deadline:''}</small><div>${flags(j).map(f=>`<span class="tag ${f.c}">${f.t}</span>`).join('')}</div></div><div style="text-align:right"><b>${N(j.total)}</b><small>${bal(j)>0?N(bal(j))+' owing':pstat(j)}</small></div></div>`;
-function vDash(){if(!S.jobs.length)return `<h1>Welcome${S.owner?', '+esc(S.owner):''}</h1><div class="panel" style="margin-top:16px;text-align:center;padding:30px 20px"><div style="font-size:16px;font-weight:700">Add your first ${l1()}</div><div class="mu" style="margin:8px 0 16px">Track what is due, what is unpaid, and who you need to follow up with, all in one place.</div><button class="btn p" onclick="newJob()">+ New ${l1()}</button></div>`;const A=S.jobs.filter(j=>!done(j)),od=A.filter(j=>diff(j.deadline)<0),ds=A.filter(j=>{const d=diff(j.deadline);return d>=0&&d<=3}),wt=A.filter(j=>isW(j)),owe=S.jobs.reduce((a,j)=>a+Math.max(0,bal(j)),0);
+function vDash(){if(!S.jobs.length)return `<h1>Welcome${S.owner?', '+esc(S.owner):''}</h1><div class="panel" style="margin-top:16px;text-align:center;padding:30px 20px"><div style="font-size:16px;font-weight:700">Add your first ${l1()}</div><div class="mu" style="margin:8px 0 16px">Track what is due, what is unpaid, and who you need to follow up with, all in one place.</div><button class="btn p" onclick="newJob()">+ New ${l1()}</button></div>`;const A=S.jobs.filter(j=>!done(j)),od=A.filter(j=>diff(j.deadline)<0),ds=A.filter(dueSoon),wt=A.filter(j=>isW(j)),owe=S.jobs.reduce((a,j)=>a+Math.max(0,bal(j)),0);
 const att=S.jobs.filter(j=>flags(j).length).sort((a,b)=>sev(b)-sev(a));
 const tk=S.tasks.filter(t=>!t.done&&diff(t.due)<=0);
 const brief=`You have ${A.length} active ${lb()}. ${od.length} overdue, ${ds.length} due within 3 days, ${wt.length} waiting on customer action. ${N(owe)} is outstanding across all jobs. ${tk.length} task${tk.length==1?'':'s'} due today or overdue.`;
 const act=S.jobs.flatMap(j=>j.log.map(l=>({...l,j}))).sort((a,b)=>b.d.localeCompare(a.d)).slice(0,6);
 return `<h1>Good morning${S.owner?', '+esc(S.owner):''}</h1><div class="mu">${esc(S.name)} · ${new Date().toLocaleDateString('en-NG',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</div>
 <div class="cards"><div class="card" onclick="go('jobs',{chip:'active'})"><div class="l">Active ${lb()}</div><div class="v">${A.length}</div></div>
-<div class="card" onclick="go('jobs',{chip:'due'})"><div class="l">Due in 3 days</div><div class="v">${ds.length}</div></div>
+<div class="card" onclick="go('jobs',{chip:'due'})"><div class="l">Due within 3 days</div><div class="v">${ds.length}</div></div>
 <div class="card" onclick="go('jobs',{chip:'overdue'})"><div class="l">Overdue</div><div class="v">${od.length}</div></div>
 <div class="card" onclick="go('jobs',{chip:'waiting'})"><div class="l">Waiting on customer</div><div class="v">${wt.length}</div></div>
 <div class="card" onclick="go('pay')"><div class="l">Outstanding</div><div class="v">${N(owe)}</div></div></div>
@@ -120,7 +125,7 @@ function vJobs(){let L=S.jobs.slice();const q=F.q.toLowerCase();
 if(q)L=L.filter(j=>(j.title+cust(j.cid).name+j.owner+j.specs).toLowerCase().includes(q));
 if(F.stage)L=L.filter(j=>j.stage==F.stage);
 const c=F.chip;if(c=='active')L=L.filter(j=>!done(j));if(c=='overdue')L=L.filter(j=>!done(j)&&diff(j.deadline)<0);
-if(c=='due')L=L.filter(j=>!done(j)&&diff(j.deadline)>=0&&diff(j.deadline)<=3);if(c=='waiting')L=L.filter(j=>!done(j)&&isW(j));
+if(c=='due')L=L.filter(j=>!done(j)&&dueSoon(j));if(c=='waiting')L=L.filter(j=>!done(j)&&isW(j));
 if(c=='unpaid')L=L.filter(j=>bal(j)>0);if(c=='done')L=L.filter(done);
 L.sort((a,b)=>done(a)-done(b)||(a.deadline||'9999').localeCompare(b.deadline||'9999'));
 const ch=[['all','All'],['active','Active'],['overdue','Overdue'],['due','Due soon'],['waiting','Waiting on customer'],['unpaid','Unpaid'],['done','Completed']];
@@ -180,7 +185,7 @@ function addNote(id){const el=dlg.querySelector('#nt'),t=el.value.trim();if(!t)r
 function openJob(id){cur=id;const j=job(id),c=cust(j.cid),i=STG().indexOf(j.stage),nx=STG()[i+1];
 dlg.innerHTML=`<div class="bar" style="justify-content:space-between;margin-top:0"><h2 style="margin:0">${esc(j.title)}</h2><button class="btn s" onclick="dlg.close()">Close</button></div>
 <div class="mu">${esc(c.name)} · ${esc(c.phone)}</div><div style="margin:8px 0">${flags(j).map(f=>`<span class="tag ${f.c}">${f.t}</span>`).join('')}</div>
-<div class="two"><div><label>Stage</label><select onchange="setStage(${id},this.value)">${STG().map(s=>`<option ${s==j.stage?'selected':''}>${s}</option>`).join('')}</select></div><div><label>Due date (optional)</label><input type="date" value="${j.deadline}" onchange="job(${id}).deadline=this.value;log(job(${id}),'Deadline set to '+this.value);save();render();openJob(${id})"></div></div>
+<div class="two"><div><label>Stage</label><select onchange="setStage(${id},this.value)">${STG().map(s=>`<option ${s==j.stage?'selected':''}>${s}</option>`).join('')}</select></div><div><label>Due date (optional)</label><input type="date" value="${j.deadline}" onchange="job(${id}).deadline=this.value;log(job(${id}),'Deadline set to '+this.value);save();render();openJob(${id})">${j.deadline&&!done(j)?`<div class="hint">${dueLabel(diff(j.deadline))}</div>`:''}</div></div>
 ${nx?`<button class="btn p" style="margin-top:10px;width:100%" onclick="setStage(${id},'${nx}')">Move to ${nx}</button>`:''}
 <div class="panel" style="margin-top:12px;padding:6px 14px"><div class="item" style="padding:8px 0"><span>Total Order Amount</span><b>${N(j.total)}</b></div><div class="item" style="padding:8px 0"><span>Amount Paid</span><b>${N(paid(j))}</b></div><div class="item" style="padding:8px 0"><span>Balance Remaining</span><b>${N(Math.max(0,bal(j)))}</b></div><div class="item" style="padding:8px 0;${j.payDue?'':'border:0'}"><span>Payment status</span><span>${pChips(j)}</span></div>${j.payDue?`<div class="item" style="padding:8px 0;border:0"><span>Payment due</span><span>${j.payDue}</span></div>`:''}</div>
 <label>Payment history</label>${j.pays.map((p,k)=>`<div class="item" style="padding:6px 0"><small>${p.d} · ${p.m}${p.note?' · '+esc(p.note):''}</small><span>${N(p.amt)} <button class="btn s" onclick="delPay(${id},${k})">Remove</button></span></div>`).join('')||'<small class="mu">No payments yet</small>'}<div class="bar"><button class="btn" onclick="payForm(${id})">Record payment</button><button class="btn" onclick="editJob(${id})">Edit details</button><button class="btn" onclick="delJob(${id})">Delete</button><button class="btn" onclick="newTask(${id})">Add task</button><a class="btn" target="_blank" rel="noopener" href="${wa(j)}">WhatsApp ${esc(c.name.split(' ')[0])}</a></div>
@@ -193,4 +198,5 @@ let hp=0,sk=0;dlg.addEventListener('close',()=>{setTimeout(()=>{if(hp&&!dlg.open
 const _sm=dlg.showModal.bind(dlg);dlg.showModal=()=>{if(!dlg.open){if(!hp){try{history.pushState({d:1},'');hp=1}catch(e){}}_sm()}};
 addEventListener('popstate',()=>{if(sk>0){sk--;return}if(dlg.open){hp=0;dlg.close()}});
 load();render();if(BIZ=='own'&&!S.setup)setup();
+let lastDay=todayNo();const dayCheck=()=>{if(todayNo()!=lastDay){lastDay=todayNo();render()}};setInterval(dayCheck,20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)dayCheck()});
 </script></body></html>
