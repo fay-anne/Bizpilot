@@ -42,11 +42,16 @@ header{flex-wrap:wrap;gap:8px}header>div{display:flex;gap:6px;align-items:center
 .pt .ph{font-size:11px;text-transform:uppercase;color:var(--mu);font-weight:700;cursor:default}
 @media(max-width:800px){.pt .ph{display:none}.pt .pr{grid-template-columns:1fr 1fr 1fr;gap:6px}.pt .pr>div:nth-child(1),.pt .pr>div:nth-child(2),.pt .pr>div:nth-child(6),.pt .pr>div:nth-child(7),.pt .pr>div:nth-child(8){grid-column:1/-1}.pt .pr>div[data-l]::before{content:attr(data-l);display:block;color:var(--mu);font-size:11px}.pt .pr>div:nth-child(7)::before{display:inline;content:'Due: '}}
 .dw{position:relative;display:flex;gap:6px;align-items:center}.dtxt{flex:1;min-width:0}.dhid{position:absolute;right:0;top:0;opacity:0;pointer-events:none;width:1px;height:1px}
+.hb{display:block;min-width:0;max-width:calc(100% - 64px)}
+.bname{font-size:21px;font-weight:800;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hb .brand{font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--mu);margin-top:2px}
+.hb.nn .brand{font-size:19px;letter-spacing:0;text-transform:none;color:var(--tx);margin:0}.hb.nn .bname{display:none}
+@media(min-width:801px){.bname{font-size:24px}}
 </style><!-- Vercel Web Analytics -->
 <script>window.va=window.va||function(){(window.va.q=window.va.q||[]).push(arguments)};</script>
 <script defer src="/_vercel/insights/script.js"></script>
 </head><body>
-<header><div><div class="brand">OpsPilot</div><div class="sub" id="bn"></div></div><div style="display:flex;gap:8px;align-items:center"><details class="menu"><summary class="btn s">⋯</summary><div class="mpop"><button onclick="this.closest('details').open=false;feedback()">Send feedback</button><button onclick="this.closest('details').open=false;resetData()">Reset all data</button></div></details></div></header>
+<header><div class="hb"><div class="bname" id="bn"></div><div class="brand">OpsPilot</div></div><div style="display:flex;gap:8px;align-items:center"><details class="menu"><summary class="btn s">⋯</summary><div class="mpop"><button onclick="this.closest('details').open=false;feedback()">Send feedback</button><button onclick="this.closest('details').open=false;resetData()">Reset all data</button></div></details></div></header>
 <nav id="nav"></nav><main id="main"></main><dialog id="dlg"></dialog>
 <script>
 const mkSt=()=>[['New'],['Quoted','w'],['Awaiting payment','w'],['In progress'],['Ready','r'],['Completed']].map(x=>({n:x[0],w:x[1]=='w'?1:0,r:x[1]=='r'?1:0}));
@@ -70,6 +75,7 @@ const dMask=e=>{let v=e.value.replace(/\D/g,'').slice(0,8);if(v.length>4)v=v.sli
 const pickD=b=>{const w=b.parentNode,h=w.querySelector('.dhid');h.value=isoD(w.querySelector('.dtxt').value)||'';try{h.showPicker()}catch(e){try{h.focus();h.click()}catch(e2){}}};
 const dPicked=h=>{const t=h.parentNode.querySelector('.dtxt');t.value=fmtD(h.value);t.dispatchEvent(new Event('change',{bubbles:true}))};
 const dateField=(id,iso,change)=>`<span class="dw"><input id="${id}" class="dtxt" inputmode="numeric" placeholder="dd/mm/yyyy" maxlength="10" value="${fmtD(iso)}" oninput="dMask(this)" ${change?`onchange="${change}"`:''}><button type="button" class="btn s" onclick="pickD(this)" aria-label="Pick from calendar">📅</button><input type="date" class="dhid" tabindex="-1" onchange="dPicked(this)"></span>`;
+const greet=()=>{const h=new Date().getHours();return h>=5&&h<12?'Good morning':h>=12&&h<17?'Good afternoon':'Good evening'};
 const dueLabel=d=>d<0?`Overdue by ${-d} day${d<-1?'s':''}`:d==0?'Due today':d==1?'Due tomorrow':`Due in ${d} days`;
 const dueSoon=j=>{const d=diff(j.deadline);return d>=0&&d<=3};
 const N=n=>'₦'+Math.round(n).toLocaleString('en-NG');
@@ -111,7 +117,7 @@ else b=(j.deadline&&diff(j.deadline)<0)?`here's an update on ${t}: it's at "${st
 return `Hello ${n}, ${b}`}
 function wa(j){return `https://wa.me/${cust(j.cid).phone}?text=${encodeURIComponent(draft(j))}`}
 const tabs=[['dash','Dashboard'],['jobs','Jobs'],['cust','Customers'],['pay','Payments'],['task','Tasks']];
-function render(){bn.textContent=S.name&&S.name!='My business'?S.name:'';nav.innerHTML=tabs.map(t=>`<button class="${view==t[0]?'on':''}" onclick="go('${t[0]}')">${t[0]=='jobs'?LB():t[1]}</button>`).join('');
+function render(){{const nm=S.name&&S.name!='My business'?S.name:'';bn.textContent=nm;bn.title=nm;bn.parentNode.classList.toggle('nn',!nm)}nav.innerHTML=tabs.map(t=>`<button class="${view==t[0]?'on':''}" onclick="go('${t[0]}')">${t[0]=='jobs'?LB():t[1]}</button>`).join('');
 main.innerHTML={dash:vDash,jobs:vJobs,cust:vCust,pay:vPay,task:vTask}[view]()}
 function go(v,f){view=v;if(f)F={q:'',stage:'',chip:'all',...f};if(v=='jobs'&&!f)F={q:'',stage:'',chip:'all'};render();scrollTo(0,0)}
 const jrow=j=>`<div class="item" style="cursor:pointer" onclick="openJob(${j.id})"><div class="m"><b>${esc(j.title)}</b><small>${esc(cust(j.cid).name)} · ${j.stage}${j.deadline?' · due '+fmtD(j.deadline):''}</small><div>${flags(j).map(f=>`<span class="tag ${f.c}">${f.t}</span>`).join('')}</div></div><div style="text-align:right"><b>${N(j.total)}</b><small>${bal(j)>0?N(bal(j))+' owing':pstat(j)}</small></div></div>`;
@@ -120,7 +126,7 @@ const att=S.jobs.filter(j=>flags(j).length).sort((a,b)=>sev(b)-sev(a));
 const tk=S.tasks.filter(t=>!t.done&&diff(t.due)<=0);
 const brief=`You have ${A.length} active ${lb()}. ${od.length} overdue, ${ds.length} due within 3 days, ${wt.length} waiting on customer action. ${N(owe)} is outstanding across all jobs. ${tk.length} task${tk.length==1?'':'s'} due today or overdue.`;
 const act=S.jobs.flatMap(j=>j.log.map(l=>({...l,j}))).sort((a,b)=>b.d.localeCompare(a.d)).slice(0,6);
-return `<h1>Good morning${S.owner?', '+esc(S.owner):''}</h1><div class="mu">${esc(S.name)} · ${new Date().toLocaleDateString('en-NG',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:TZ})}</div>
+return `<h1>${greet()}${S.owner?', '+esc(S.owner):''}</h1><div class="mu">${esc(S.name)} · ${new Date().toLocaleDateString('en-NG',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:TZ})}</div>
 <div class="cards"><div class="card" onclick="go('jobs',{chip:'active'})"><div class="l">Active ${lb()}</div><div class="v">${A.length}</div></div>
 <div class="card" onclick="go('jobs',{chip:'due'})"><div class="l">Due within 3 days</div><div class="v">${ds.length}</div></div>
 <div class="card" onclick="go('jobs',{chip:'overdue'})"><div class="l">Overdue</div><div class="v">${od.length}</div></div>
@@ -208,5 +214,5 @@ let hp=0,sk=0;dlg.addEventListener('close',()=>{setTimeout(()=>{if(hp&&!dlg.open
 const _sm=dlg.showModal.bind(dlg);dlg.showModal=()=>{if(!dlg.open){if(!hp){try{history.pushState({d:1},'');hp=1}catch(e){}}_sm()}};
 addEventListener('popstate',()=>{if(sk>0){sk--;return}if(dlg.open){hp=0;dlg.close()}});
 load();render();if(BIZ=='own'&&!S.setup)setup();
-let lastDay=todayNo();const dayCheck=()=>{if(todayNo()!=lastDay){lastDay=todayNo();render()}};setInterval(dayCheck,20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)dayCheck()});
+let lastDay=todayNo(),lastG=greet();const dayCheck=()=>{const g=greet();if(todayNo()!=lastDay){lastDay=todayNo();lastG=g;render()}else if(g!=lastG){lastG=g;if(view=='dash')render()}};setInterval(dayCheck,20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)dayCheck()});
 </script></body></html>
